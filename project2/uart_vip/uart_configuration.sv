@@ -14,6 +14,7 @@ class uart_configuration extends uvm_object;
   rand int unsigned  baud_rate;
 
   uvm_active_passive_enum is_active = UVM_ACTIVE;
+  bit has_error_check = 1'b1;
 
   constraint c_default_cfg {
     soft data_width inside {[5:9]};
@@ -28,6 +29,7 @@ class uart_configuration extends uvm_object;
     `uvm_field_int(num_of_stop_bit, UVM_ALL_ON | UVM_DEC)
     `uvm_field_int(baud_rate, UVM_ALL_ON | UVM_DEC)
     `uvm_field_enum(uvm_active_passive_enum, is_active, UVM_ALL_ON)
+    `uvm_field_int(has_error_check, UVM_ALL_ON)
   `uvm_object_utils_end
 
   function new(string name = "uart_configuration");
@@ -36,6 +38,7 @@ class uart_configuration extends uvm_object;
     data_width      = 8;
     num_of_stop_bit = 1;
     baud_rate       = 115200;
+    has_error_check = 1'b1;
   endfunction
 
   // Returns bit period in nanoseconds

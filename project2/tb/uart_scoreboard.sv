@@ -46,6 +46,7 @@ class uart_scoreboard extends uvm_scoreboard;
   // Observed transactions from LHS monitor (both TX and RX lines)
   function void write_lhs_mon(uart_transaction tr);
     uart_transaction exp;
+    bit match;
 
     if (tr.direction == uart_transaction::SEND) begin
       if (lhs_tx_exp_q.size() == 0) begin
@@ -54,13 +55,17 @@ class uart_scoreboard extends uvm_scoreboard;
         return;
       end
       exp = lhs_tx_exp_q.pop_front();
-      if (exp.data === tr.data && !tr.parity_err_detected && !tr.stop_err_detected) begin
+      match = (exp.data === tr.data) &&
+              (tr.parity_err_detected === exp.inject_parity_err) &&
+              (tr.stop_err_detected   === exp.inject_stop_err);
+      if (match) begin
         tx_pass_cnt++;
-        `uvm_info(get_type_name(), $sformatf("[TX_CHK] PASS: data=0x%0h", tr.data), UVM_MEDIUM)
+        `uvm_info(get_type_name(), $sformatf("[TX_CHK] PASS: data=0x%0h perr=%0b serr=%0b",
+                  tr.data, tr.parity_err_detected, tr.stop_err_detected), UVM_MEDIUM)
       end else begin
         tx_fail_cnt++;
-        `uvm_error(get_type_name(), $sformatf("[TX_CHK] FAIL: exp=0x%0h got=0x%0h parity_err=%0b stop_err=%0b",
-                   exp.data, tr.data, tr.parity_err_detected, tr.stop_err_detected))
+        `uvm_error(get_type_name(), $sformatf("[TX_CHK] FAIL: exp=0x%0h got=0x%0h exp_perr=%0b got_perr=%0b exp_serr=%0b got_serr=%0b",
+                   exp.data, tr.data, exp.inject_parity_err, tr.parity_err_detected, exp.inject_stop_err, tr.stop_err_detected))
       end
     end else begin
       if (lhs_rx_exp_q.size() == 0) begin
@@ -69,13 +74,17 @@ class uart_scoreboard extends uvm_scoreboard;
         return;
       end
       exp = lhs_rx_exp_q.pop_front();
-      if (exp.data === tr.data && !tr.parity_err_detected && !tr.stop_err_detected) begin
+      match = (exp.data === tr.data) &&
+              (tr.parity_err_detected === exp.inject_parity_err) &&
+              (tr.stop_err_detected   === exp.inject_stop_err);
+      if (match) begin
         rx_pass_cnt++;
-        `uvm_info(get_type_name(), $sformatf("[RX_CHK] PASS: data=0x%0h", tr.data), UVM_MEDIUM)
+        `uvm_info(get_type_name(), $sformatf("[RX_CHK] PASS: data=0x%0h perr=%0b serr=%0b",
+                  tr.data, tr.parity_err_detected, tr.stop_err_detected), UVM_MEDIUM)
       end else begin
         rx_fail_cnt++;
-        `uvm_error(get_type_name(), $sformatf("[RX_CHK] FAIL: exp=0x%0h got=0x%0h parity_err=%0b stop_err=%0b",
-                   exp.data, tr.data, tr.parity_err_detected, tr.stop_err_detected))
+        `uvm_error(get_type_name(), $sformatf("[RX_CHK] FAIL: exp=0x%0h got=0x%0h exp_perr=%0b got_perr=%0b exp_serr=%0b got_serr=%0b",
+                   exp.data, tr.data, exp.inject_parity_err, tr.parity_err_detected, exp.inject_stop_err, tr.stop_err_detected))
       end
     end
   endfunction

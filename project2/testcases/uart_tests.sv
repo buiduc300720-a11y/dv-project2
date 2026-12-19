@@ -44,6 +44,7 @@ class uart_base_test extends uvm_test;
     uart_lhs_config.num_of_stop_bit = 1;
     uart_lhs_config.parity_mode     = uart_configuration::NO_PARITY;
     uart_lhs_config.is_active       = UVM_ACTIVE;
+    uart_lhs_config.has_error_check = 1'b1;
 
     uart_rhs_config.copy(uart_lhs_config);
   endfunction
@@ -52,6 +53,16 @@ class uart_base_test extends uvm_test;
     super.end_of_elaboration_phase(phase);
     uvm_top.print_topology();
   endfunction
+
+  task run_phase(uvm_phase phase);
+    uart_directed_sequence seq;
+    phase.raise_objection(this);
+    seq = uart_directed_sequence::type_id::create("seq");
+    seq.data_val = 9'h0A5;
+    seq.start(env.uart_lhs_agent.sequencer);
+    #(uart_lhs_config.get_bit_period_ns() * 15 * 1ns);
+    phase.drop_objection(this);
+  endtask
 
 endclass : uart_base_test
 
@@ -86,12 +97,218 @@ class uart_full_duplex_test extends uart_base_test;
       rhs_seq.start(env.uart_rhs_agent.sequencer);
     join
 
-    // Wait for last frame to finish on the wire
+    #(uart_lhs_config.get_bit_period_ns() * 15 * 1ns);
+    phase.drop_objection(this);
+  endtask
+
+endclass : uart_full_duplex_test
+
+class uart_data_width_test extends uart_base_test;
+  `uvm_component_utils(uart_data_width_test)
+
+  function new(string name = "uart_data_width_test", uvm_component parent = null);
+    super.new(name, parent);
+  endfunction
+
+  task run_phase(uvm_phase phase);
+    int widths[5] = '{5, 6, 7, 8, 9};
+    uart_base_sequence lhs_seq, rhs_seq;
+
+    phase.raise_objection(this);
+
+    foreach (widths[i]) begin
+      uart_lhs_config.data_width = widths[i];
+      uart_rhs_config.data_width = widths[i];
+
+      lhs_seq = uart_base_sequence::type_id::create("lhs_seq");
+      rhs_seq = uart_base_sequence::type_id::create("rhs_seq");
+      lhs_seq.num_items = 3;
+      rhs_seq.num_items = 3;
+
+      fork
+        lhs_seq.start(env.uart_lhs_agent.sequencer);
+        rhs_seq.start(env.uart_rhs_agent.sequencer);
+      join
+      #(uart_lhs_config.get_bit_period_ns() * 15 * 1ns);
+    end
+
+    phase.drop_objection(this);
+  endtask
+
+endclass : uart_data_width_test
+
+class uart_parity_mode_test extends uart_base_test;
+  `uvm_component_utils(uart_parity_mode_test)
+
+  function new(string name = "uart_parity_mode_test", uvm_component parent = null);
+    super.new(name, parent);
+  endfunction
+
+  task run_phase(uvm_phase phase);
+    uart_configuration::parity_mode_e modes[3] = '{
+      uart_configuration::NO_PARITY,
+      uart_configuration::EVEN_PARITY,
+      uart_configuration::ODD_PARITY
+    };
+    uart_base_sequence lhs_seq, rhs_seq;
+
+    phase.raise_objection(this);
+
+    foreach (modes[i]) begin
+      uart_lhs_config.parity_mode = modes[i];
+      uart_rhs_config.parity_mode = modes[i];
+
+      lhs_seq = uart_base_sequence::type_id::create("lhs_seq");
+      rhs_seq = uart_base_sequence::type_id::create("rhs_seq");
+      lhs_seq.num_items = 4;
+      rhs_seq.num_items = 4;
+
+      fork
+        lhs_seq.start(env.uart_lhs_agent.sequencer);
+        rhs_seq.start(env.uart_rhs_agent.sequencer);
+      join
+      #(uart_lhs_config.get_bit_period_ns() * 15 * 1ns);
+    end
+
+    phase.drop_objection(this);
+  endtask
+
+endclass : uart_parity_mode_test
+
+class uart_stop_bit_test extends uart_base_test;
+  `uvm_component_utils(uart_stop_bit_test)
+
+  function new(string name = "uart_stop_bit_test", uvm_component parent = null);
+    super.new(name, parent);
+  endfunction
+
+  task run_phase(uvm_phase phase);
+    int stops[2] = '{1, 2};
+    uart_base_sequence lhs_seq, rhs_seq;
+
+    phase.raise_objection(this);
+
+    foreach (stops[i]) begin
+      uart_lhs_config.num_of_stop_bit = stops[i];
+      uart_rhs_config.num_of_stop_bit = stops[i];
+
+      lhs_seq = uart_base_sequence::type_id::create("lhs_seq");
+      rhs_seq = uart_base_sequence::type_id::create("rhs_seq");
+      lhs_seq.num_items = 4;
+      rhs_seq.num_items = 4;
+
+      fork
+        lhs_seq.start(env.uart_lhs_agent.sequencer);
+        rhs_seq.start(env.uart_rhs_agent.sequencer);
+      join
+      #(uart_lhs_config.get_bit_period_ns() * 15 * 1ns);
+    end
+
+    phase.drop_objection(this);
+  endtask
+
+endclass : uart_stop_bit_test
+
+class uart_baud_rate_test extends uart_base_test;
+  `uvm_component_utils(uart_baud_rate_test)
+
+  function new(string name = "uart_baud_rate_test", uvm_component parent = null);
+    super.new(name, parent);
+  endfunction
+
+  task run_phase(uvm_phase phase);
+    int bauds[5] = '{9600, 19200, 38400, 57600, 115200};
+    uart_base_sequence lhs_seq, rhs_seq;
+
+    phase.raise_objection(this);
+
+    foreach (bauds[i]) begin
+      uart_lhs_config.baud_rate = bauds[i];
+      uart_rhs_config.baud_rate = bauds[i];
+
+      lhs_seq = uart_base_sequence::type_id::create("lhs_seq");
+      rhs_seq = uart_base_sequence::type_id::create("rhs_seq");
+      lhs_seq.num_items = 2;
+      rhs_seq.num_items = 2;
+
+      fork
+        lhs_seq.start(env.uart_lhs_agent.sequencer);
+        rhs_seq.start(env.uart_rhs_agent.sequencer);
+      join
+      #(uart_lhs_config.get_bit_period_ns() * 15 * 1ns);
+    end
+
+    phase.drop_objection(this);
+  endtask
+
+endclass : uart_baud_rate_test
+
+class uart_error_inject_test extends uart_base_test;
+  `uvm_component_utils(uart_error_inject_test)
+
+  function new(string name = "uart_error_inject_test", uvm_component parent = null);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void configure_vip();
+    super.configure_vip();
+    uart_lhs_config.parity_mode     = uart_configuration::EVEN_PARITY;
+    uart_lhs_config.has_error_check = 1'b0;
+    uart_rhs_config.copy(uart_lhs_config);
+  endfunction
+
+  task run_phase(uvm_phase phase);
+    uart_error_inject_sequence err_seq;
+
+    phase.raise_objection(this);
+
+    // 1. Inject parity error on TX (LHS -> monitor)
+    err_seq = uart_error_inject_sequence::type_id::create("perr_tx_seq");
+    err_seq.parity_err = 1'b1;
+    err_seq.stop_err   = 1'b0;
+    err_seq.start(env.uart_lhs_agent.sequencer);
+    #(uart_lhs_config.get_bit_period_ns() * 15 * 1ns);
+
+    // 2. Inject stop/framing error on RX (RHS -> LHS monitor)
+    err_seq = uart_error_inject_sequence::type_id::create("serr_rx_seq");
+    err_seq.parity_err = 1'b0;
+    err_seq.stop_err   = 1'b1;
+    err_seq.start(env.uart_rhs_agent.sequencer);
     #(uart_lhs_config.get_bit_period_ns() * 15 * 1ns);
 
     phase.drop_objection(this);
   endtask
 
-endclass : uart_full_duplex_test
+endclass : uart_error_inject_test
+
+class uart_passive_mode_test extends uart_base_test;
+  `uvm_component_utils(uart_passive_mode_test)
+
+  function new(string name = "uart_passive_mode_test", uvm_component parent = null);
+    super.new(name, parent);
+  endfunction
+
+  virtual function void configure_vip();
+    super.configure_vip();
+    uart_rhs_config.is_active = UVM_PASSIVE;
+  endfunction
+
+  task run_phase(uvm_phase phase);
+    uart_base_sequence lhs_seq;
+    phase.raise_objection(this);
+
+    if (env.uart_rhs_agent.driver != null || env.uart_rhs_agent.sequencer != null) begin
+      `uvm_error(get_type_name(), "PASSIVE agent should not instantiate driver or sequencer")
+    end
+
+    lhs_seq = uart_base_sequence::type_id::create("lhs_seq");
+    lhs_seq.num_items = 5;
+    lhs_seq.start(env.uart_lhs_agent.sequencer);
+
+    #(uart_lhs_config.get_bit_period_ns() * 15 * 1ns);
+    phase.drop_objection(this);
+  endtask
+
+endclass : uart_passive_mode_test
 
 `endif

@@ -46,4 +46,30 @@ class uart_directed_sequence extends uvm_sequence #(uart_transaction);
 
 endclass : uart_directed_sequence
 
+class uart_error_inject_sequence extends uvm_sequence #(uart_transaction);
+  `uvm_object_utils(uart_error_inject_sequence)
+
+  bit parity_err = 1'b0;
+  bit stop_err   = 1'b0;
+
+  function new(string name = "uart_error_inject_sequence");
+    super.new(name);
+  endfunction
+
+  task body();
+    uart_transaction req;
+    req = uart_transaction::type_id::create("req");
+    start_item(req);
+    if (!req.randomize() with {
+      direction         == uart_transaction::SEND;
+      inject_parity_err == local::parity_err;
+      inject_stop_err   == local::stop_err;
+    }) begin
+      `uvm_fatal(get_type_name(), "Randomization failed")
+    end
+    finish_item(req);
+  endtask
+
+endclass : uart_error_inject_sequence
+
 `endif

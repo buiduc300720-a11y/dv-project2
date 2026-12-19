@@ -83,8 +83,13 @@ class uart_monitor extends uvm_monitor;
       expected_parity = calc_parity(sampled_data, cfg.data_width, cfg.parity_mode);
       if (sampled_parity !== expected_parity) begin
         tr.parity_err_detected = 1'b1;
-        `uvm_error(get_type_name(), $sformatf("[%s] Parity error! exp=%0b got=%0b data=0x%0h",
-                   tr.direction.name(), expected_parity, sampled_parity, tr.data))
+        if (cfg.has_error_check) begin
+          `uvm_error(get_type_name(), $sformatf("[%s] Parity error! exp=%0b got=%0b data=0x%0h",
+                     tr.direction.name(), expected_parity, sampled_parity, tr.data))
+        end else begin
+          `uvm_info(get_type_name(), $sformatf("[%s] Expected parity error detected: exp=%0b got=%0b data=0x%0h",
+                    tr.direction.name(), expected_parity, sampled_parity, tr.data), UVM_MEDIUM)
+        end
       end
     end
 
@@ -94,8 +99,13 @@ class uart_monitor extends uvm_monitor;
       stop_bit = is_tx ? vif.tx : vif.rx;
       if (stop_bit !== 1'b1) begin
         tr.stop_err_detected = 1'b1;
-        `uvm_error(get_type_name(), $sformatf("[%s] Stop bit %0d framing error! got=%0b data=0x%0h",
-                   tr.direction.name(), s, stop_bit, tr.data))
+        if (cfg.has_error_check) begin
+          `uvm_error(get_type_name(), $sformatf("[%s] Stop bit %0d framing error! got=%0b data=0x%0h",
+                     tr.direction.name(), s, stop_bit, tr.data))
+        end else begin
+          `uvm_info(get_type_name(), $sformatf("[%s] Expected stop bit %0d framing error detected: got=%0b data=0x%0h",
+                    tr.direction.name(), s, stop_bit, tr.data), UVM_MEDIUM)
+        end
       end
     end
 
